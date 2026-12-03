@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Image TTS Video Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IT</div>
+        <div>
+          <h1>Image TTS Video Studio</h1>
+          <p class="subtitle">Kokoro CPU narration + FFmpeg still-image MP4 builder</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="health-pill" class="status-pill status-loading">Connecting...</span>
+        <button id="open-output-btn" type="button" class="btn btn-secondary">
+          Open Output Folder
+        </button>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <section class="panel left-panel" aria-label="Image and Video Preview">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Source Image</h2>
+            <button id="clear-image-btn" type="button" class="btn btn-ghost" hidden>Clear</button>
+          </div>
+          <div
+            id="image-dropzone"
+            class="dropzone"
+            tabindex="0"
+            role="button"
+            aria-label="Choose, drop, or paste an image"
+          >
+            <input
+              id="image-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/bmp,image/gif"
+              hidden
+            />
+            <div id="dropzone-empty" class="dropzone-empty">
+              <div class="drop-icon" aria-hidden="true">&#128444;</div>
+              <p class="drop-title">Drop an image here, click to browse, or press Ctrl+V</p>
+              <p class="drop-hint">Supports PNG, JPG, WebP, BMP, and GIF</p>
+            </div>
+            <div id="image-preview-wrap" class="image-preview-wrap" hidden>
+              <img id="image-preview" alt="Selected source preview" />
+              <div id="image-meta" class="meta-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>3. Rendered Video</h2>
+            <a id="download-video-btn" class="btn btn-secondary" href="#" download hidden>
+              Download MP4
+            </a>
+          </div>
+          <div id="video-empty" class="empty-box">
+            No video rendered yet. Add an image and text, then click <strong>Generate Video</strong>.
+          </div>
+          <div id="video-result-wrap" class="video-result-wrap" hidden>
+            <video id="video-player" controls playsinline></video>
+            <div id="video-badges" class="badge-row"></div>
+            <p id="video-saved-path" class="saved-path"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel right-panel" aria-label="Narration and Synthesis Controls">
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Narration Script &amp; Voice</h2>
+            <span id="text-stats" class="muted-meta">0 chars &middot; 0 words &middot; ~0s</span>
+          </div>
+
+          <label class="field-label" for="script-input">Text to Read Aloud</label>
+          <textarea
+            id="script-input"
+            rows="7"
+            placeholder="Paste or type the text you want Kokoro TTS to read over your image..."
+          ></textarea>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <label class="field-label" for="voice-select">Voice</label>
+              <select id="voice-select"></select>
+            </div>
+
+            <div class="control-group">
+              <div class="label-row">
+                <label class="field-label" for="speed-range">Speed</label>
+                <span id="speed-value" class="mono-tag">1.20x</span>
+              </div>
+              <input
+                id="speed-range"
+                type="range"
+                min="0.7"
+                max="2.0"
+                step="0.05"
+                value="1.2"
+              />
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="resolution-select">Twitter Aspect Ratio (No Shrink)</label>
+              <select id="resolution-select">
+                <option value="twitter_auto">Twitter Auto — Best of 16:9 / 1:1 / 9:16 (Pad Only)</option>
+                <option value="twitter_16_9">Twitter Landscape — 16:9 (Pad Only)</option>
+                <option value="twitter_1_1">Twitter Square — 1:1 (Pad Only)</option>
+                <option value="twitter_9_16">Twitter Portrait — 9:16 (Pad Only)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="output-name-input">Output Filename (optional)</label>
+              <input
+                id="output-name-input"
+                type="text"
+                placeholder="Defaults to image filename"
+              />
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="pad-start-input">Start Silence (sec)</label>
+              <input id="pad-start-input" type="number" min="0" max="5" step="0.05" value="0.25" />
+            </div>
+
+            <div class="control-group">
+              <label class="field-label" for="pad-end-input">End Silence (sec)</label>
+              <input id="pad-end-input" type="number" min="0" max="5" step="0.05" value="0.50" />
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button id="preview-tts-btn" type="button" class="btn btn-secondary">
+              Preview Audio
+            </button>
+            <button id="generate-video-btn" type="button" class="btn btn-primary">
+              Generate Video
+            </button>
+          </div>
+
+          <div id="status-banner" class="status-banner" hidden></div>
+
+          <div id="audio-preview-wrap" class="audio-preview-wrap" hidden>
+            <div class="audio-preview-header">
+              <span>TTS Audio Preview</span>
+              <span id="audio-preview-meta" class="muted-meta"></span>
+            </div>
+            <audio id="audio-player" controls></audio>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="card outputs-section" aria-label="Recent Saved Videos">
+      <div class="card-header">
+        <h2>Recent Videos</h2>
+        <button id="refresh-outputs-btn" type="button" class="btn btn-ghost">Refresh</button>
+      </div>
+      <div id="outputs-list" class="outputs-list">
+        <p class="muted-meta">Loading saved videos...</p>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
